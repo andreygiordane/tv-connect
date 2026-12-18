@@ -3,6 +3,16 @@
 Servidor de vídeos e imagens para as TVs da rede local, com painel de controle.
 A transmissão é **sem áudio** (os arquivos não são alterados).
 
+![Visão geral do painel](docs/visao-geral.png)
+
+| Playlists | Tela individual |
+|---|---|
+| ![Playlists](docs/playlists.png) | ![Tela individual](docs/tela-individual.png) |
+| **Biblioteca de mídia** | **Programação** |
+| ![Biblioteca de mídia](docs/biblioteca.png) | ![Programação](docs/programacao.png) |
+
+<sub>Imagens dos filmes nas capturas: curtas da [Blender Studio](https://studio.blender.org/films/), licenças Creative Commons Attribution.</sub>
+
 ## Instalar
 
 ### Windows 10/11 (64 bits)
