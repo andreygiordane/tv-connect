@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TV Connect</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; cursor: none; }
+  video, img { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: contain; }
+  #msg { position: absolute; bottom: 4%; left: 0; right: 0; text-align: center;
+         color: #fff; font: 3vh sans-serif; text-shadow: 0 0 4px #000; }
+  #hint { position: absolute; top: 4%; left: 0; right: 0; text-align: center;
+          color: #fff; font: 3vh sans-serif; text-shadow: 0 0 4px #000; }
+</style>
+</head>
+<body>
+<video id="v" autoplay muted playsinline></video>
+<img id="i" alt="" style="display:none">
+<div id="msg">Conectando...</div>
+<div id="hint" style="display:none">Pressione OK no controle para tela cheia</div>
+<script>
+// Escrito em ES5 para funcionar em navegadores de TV antigos
+(function () {
+  var video = document.getElementById('v');
+  var img = document.getElementById('i');
+  var msg = document.getElementById('msg');
+  var MS = window.MediaSource || window.WebKitMediaSource;
+  var mjpeg = !MS || /[?&]mjpeg/.test(location.search);
+  var ws, buffer, queue = [], lastUrl;
+
+  // identidade desta TV: ?tv=nome na URL, ou um código guardado no aparelho
+  var preview = /[?&]preview=([^&]*)/.exec(location.search);
+  var asked = /[?&]tv=([a-z0-9-]{1,40})/.exec(location.search);
+  var tv = asked && asked[1];
+  if (!preview) {
+    try {
+      tv = tv || localStorage.getItem('tvid');
+      if (!tv) tv = 'tv-' + Math.random().toString(36).slice(2, 8);
+      localStorage.setItem('tvid', tv);
+    } catch (e) {
+      tv = tv || 'tv-' + Math.random().toString(36).slice(2, 8);
+    }
+  }
+
+  function say(t) { msg.textContent = t; msg.style.display = t ? '' : 'none'; }
+  function useMjpeg() { mjpeg = true; if (ws) ws.close(); }
+
+  function pump() {
+    if (!buffer || buffer.updating) return;
+    try {
+      var b = video.buffered;
+      if (b.length) {
+        var end = b.end(b.length - 1);
+        // volta para o "ao vivo" se atrasar ou se houver buraco
+        if (video.currentTime < b.start(b.length - 1) || end - video.currentTime > 4) {
+          video.currentTime = Math.max(b.start(b.length - 1), end - 1);
+        }
+        if (video.currentTime - b.start(0) > 30) {
+          buffer.remove(0, video.currentTime - 10);
+          return;
+        }
+      }
+      if (queue.length) buffer.appendBuffer(queue.shift());
+      if (video.paused && !window.userPaused) play();
+    } catch (e) { useMjpeg(); }
+  }
+
+  function play() {
+    var p = video.play();
+    if (p && p['catch']) p['catch'](function () {});
+  }
+
+  function setup(mime) {
+    if (!MS.isTypeSupported(mime)) return useMjpeg();
+    var source = new MS();
+    var mine = queue = [];
+    buffer = null;
+    video.src = URL.createObjectURL(source);
+    source.addEventListener('sourceopen', function () {
+      if (mine !== queue || buffer) return;
+      buffer = source.addSourceBuffer(mime);
+      buffer.addEventListener('updateend', pump);
+      pump();
+    });
+  }
+
+  function off() {
+    queue = [];
+    buffer = null;
+    video.removeAttribute('src');
+    video.load();
+    img.onload = img.onerror = null;
+    img.removeAttribute('src');
+    say(preview ? 'Desligada' : 'Transmissão desligada');
+  }
+
+  function connect() {
+    var proto = location.protocol === 'https:' ? 'wss://' : 'ws://';
+    var query = '?mode=' + (mjpeg ? 'mjpeg' : 'mse')
+      + (preview ? '&preview=' + preview[1] : '&tv=' + tv);
+    ws = new WebSocket(proto + location.host + '/ws' + query);
+    ws.binaryType = 'arraybuffer';
+    video.style.display = mjpeg ? 'none' : '';
+    img.style.display = mjpeg ? '' : 'none';
+    ws.onmessage = function (e) {
+      if (typeof e.data === 'string') {
+        var m = JSON.parse(e.data);
+        return m.type === 'off' ? off() : setup(m.mime);
+      }
+      if (mjpeg) {
+        if (window.userPaused) return;
+        var url = URL.createObjectURL(new Blob([e.data], { type: 'image/jpeg' }));
+        img.onload = img.onerror = function () {
+          if (lastUrl && lastUrl !== img.src) URL.revokeObjectURL(lastUrl);
+          lastUrl = img.src;
+        };
+        img.src = url;
+        say('');
+      } else {
+        queue.push(e.data);
+        pump();
+      }
+    };
+    ws.onclose = function () { say('Reconectando...'); setTimeout(connect, 1000); };
+  }
+
+  video.addEventListener('playing', function () {
+    say('');
+  });
+
+  // tela cheia: tenta ao abrir; se o navegador exigir um toque, qualquer tecla ou clique serve
+  var hint = document.getElementById('hint');
+  function isFull() {
+    return !!(document.fullscreenElement || document.webkitFullscreenElement)
+      || (window.innerHeight >= screen.height && window.innerWidth >= screen.width); // modo quiosque
+  }
+  function activate() {
+    if (preview) return;
+    if (!mjpeg && video.src) play();
+    var el = document.documentElement;
+    var full = el.requestFullscreen || el.webkitRequestFullscreen || el.webkitRequestFullScreen || el.msRequestFullscreen;
+    if (!full || isFull()) return;
+    try {
+      var p = full.call(el);
+      if (p && p['catch']) p['catch'](function () {});
+    } catch (e) {}
+  }
+  function fullscreenChanged() { if (isFull()) hint.style.display = 'none'; }
+  document.addEventListener('click', activate);
+  document.addEventListener('keydown', activate);
+  document.addEventListener('fullscreenchange', fullscreenChanged);
+  document.addEventListener('webkitfullscreenchange', fullscreenChanged);
+  if (!preview) {
+    activate();
+    setTimeout(function () {
+      if (isFull()) return;
+      hint.style.display = '';
+      setTimeout(function () { hint.style.display = 'none'; }, 10000);
+    }, 1500);
+  }
+
+  connect();
+})();
+</script>
+</body>
+</html>

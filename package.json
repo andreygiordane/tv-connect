@@ -1,0 +1,14 @@
+{
+  "name": "tv-connect",
+  "version": "2.0.0",
+  "private": true,
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test test/*.test.js",
+    "build": "bash build/build.sh"
+  },
+  "dependencies": {
+    "ws": "^8.23.3"
+  },
+  "license": "AGPL-3.0-only"
+}

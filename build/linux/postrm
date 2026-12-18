@@ -1,0 +1,6 @@
+#!/bin/sh
+set -e
+# os vídeos e playlists em /var/lib/tvconnect são preservados
+if [ "$1" = remove ]; then
+  systemctl daemon-reload || true
+fi

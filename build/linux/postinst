@@ -1,0 +1,13 @@
+#!/bin/sh
+set -e
+if [ "$1" = configure ]; then
+  getent passwd tvconnect >/dev/null || adduser --system --group --no-create-home --home /var/lib/tvconnect tvconnect
+  install -d -o tvconnect -g tvconnect /var/lib/tvconnect /var/lib/tvconnect/videos
+  if command -v ufw >/dev/null && ufw status | grep -q '^Status: active'; then
+    ufw allow 8080/tcp
+  fi
+  systemctl daemon-reload
+  systemctl enable tvconnect
+  systemctl restart tvconnect || echo "TV Connect não iniciou; veja: journalctl -u tvconnect"
+  echo "TV Connect instalado. Painel: http://localhost:8080/painel"
+fi

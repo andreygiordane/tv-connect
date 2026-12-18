@@ -1,0 +1,21 @@
+[Unit]
+Description=TV Connect (transmissão para TVs na rede)
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+User=tvconnect
+Group=tvconnect
+StateDirectory=tvconnect
+Environment=MEDIA_DIR=/var/lib/tvconnect/videos
+EnvironmentFile=-/etc/default/tvconnect
+ExecStart=/opt/tvconnect/node /opt/tvconnect/app/server.js
+Restart=always
+RestartSec=5
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

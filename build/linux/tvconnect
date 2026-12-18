@@ -1,0 +1,20 @@
+#!/bin/sh
+# Gerenciar o servidor TV Connect
+port=$(sed -n 's/^PORT=//p' /etc/default/tvconnect 2>/dev/null)
+url="http://localhost:${port:-8080}/painel"
+case "$1" in
+  ""|abrir) exec xdg-open "$url" ;;
+  status) exec systemctl status tvconnect ;;
+  iniciar) exec sudo systemctl start tvconnect ;;
+  parar) exec sudo systemctl stop tvconnect ;;
+  reiniciar) exec sudo systemctl restart tvconnect ;;
+  logs) exec sudo journalctl -u tvconnect -n 100 -f ;;
+  importar)
+    # copia vídeos, imagens e playlists de uma pasta para o servidor
+    [ -d "$2" ] || { echo "Uso: tvconnect importar /caminho/da/pasta"; exit 1; }
+    sudo systemctl stop tvconnect
+    sudo cp -rn "$2"/. /var/lib/tvconnect/videos/
+    sudo chown -R tvconnect:tvconnect /var/lib/tvconnect
+    sudo systemctl start tvconnect ;;
+  *) echo "Uso: tvconnect [abrir|status|iniciar|parar|reiniciar|logs|importar PASTA]"; exit 1 ;;
+esac

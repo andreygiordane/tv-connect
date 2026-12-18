@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TV Connect — Painel de controle</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='5' fill='%230b5d57'/%3E%3Cpath d='M9 7v10l8-5z' fill='white'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/panel.css">
+</head>
+<body>
+<aside>
+  <a class="brand" href="#visao"><span data-icon="logo"></span><span>TV Connect<small id="company"></small></span></a>
+  <nav id="menu"></nav>
+</aside>
+<div class="page">
+  <header>
+    <h1 id="title">Painel de controle</h1>
+    <div class="search">
+      <span data-icon="search"></span>
+      <input id="search" type="search" placeholder="Buscar playlists, conteúdos, players..." aria-label="Buscar" autocomplete="off">
+      <div id="results" class="popup" hidden></div>
+    </div>
+    <span class="sep"></span>
+    <button id="system" class="system" type="button">Conectando...</button>
+    <span class="sep"></span>
+    <button id="user" class="user" type="button" aria-label="Menu do usuário"><span id="avatar" class="avatar"></span><span data-icon="down"></span></button>
+  </header>
+  <div id="uploads"></div>
+  <main id="view"></main>
+</div>
+<div id="toast" role="alert" hidden></div>
+<dialog id="dialog"></dialog>
+<input id="files" type="file" accept="video/*,image/*,.mkv,.avi,.ts" multiple hidden>
+<script src="/panel.js"></script>
+</body>
+</html>

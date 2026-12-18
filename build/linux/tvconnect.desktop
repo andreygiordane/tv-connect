@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=TV Connect
+Comment=Painel de controle das TVs
+Exec=/usr/bin/tvconnect abrir
+Icon=tvconnect
+Categories=AudioVideo;Network;
+Terminal=false
